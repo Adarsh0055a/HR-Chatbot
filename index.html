@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        #chat-container {
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+        }
+        .chat-message.user {
+            justify-content: flex-end;
+        }
+        .chat-message.bot {
+            justify-content: flex-start;
+        }
+        .message-bubble {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .user .message-bubble {
+            background-color: #3b82f6;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        .bot .message-bubble {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            border-bottom-left-radius: 5px;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .suggestion-btn {
+            @apply bg-gray-200 text-gray-700 py-2 px-4 rounded-full text-sm font-medium transition-colors duration-200 hover:bg-gray-300 active:bg-gray-400 cursor-pointer;
+        }
+        .category-dropdown {
+            @apply w-full p-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200;
+        }
+        .language-dropdown {
+            @apply p-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 text-sm;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col h-[90vh]">
+        <header class="bg-gray-50 p-6 border-b border-gray-200 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-semibold text-gray-800">HR Chatbot</h1>
+                <p class="text-sm text-gray-500 mt-1">Ask me anything about company policies, leave, payroll, and more!</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-sm text-gray-600">Language:</span>
+                <select id="language-dropdown" class="language-dropdown">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+            </div>
+        </header>
+
+        <div id="chat-container" class="flex-grow p-6 space-y-4">
+            <!-- Chat messages will be appended here -->
+        </div>
+
+        <div id="suggestions" class="p-4 bg-gray-50 border-t border-gray-200">
+            <select id="category-dropdown" class="category-dropdown">
+                <option value="" disabled selected>Select a Topic</option>
+                <option value="leave">Leave & Attendance</option>
+                <option value="payroll">Payroll & Salary</option>
+                <option value="policies">HR Policies</option>
+                <option value="benefits">Benefits & Perks</option>
+                <option value="training">Career & Training</option>
+                <option value="appraisal">Performance & Appraisal</option>
+                <option value="joining">Joining & Exit Process</option>
+                <option value="it">IT & System Support</option>
+                <option value="relations">Employee Relations</option>
+                <option value="general">General Queries</option>
+            </select>
+            <div id="leave-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="How many paid leaves do I have left this year?">How many paid leaves do I have left this year?</button>
+                <button class="suggestion-btn" data-question="What is the process to apply for leave?">What is the process to apply for leave?</button>
+                <button class="suggestion-btn" data-question="Can I carry forward unused leaves?">Can I carry forward unused leaves?</button>
+                <button class="suggestion-btn" data-question="What is the maximum number of sick leaves allowed?">What is the maximum number of sick leaves allowed?</button>
+                <button class="suggestion-btn" data-question="Can I apply for half-day leave?">Can I apply for half-day leave?</button>
+                <button class="suggestion-btn" data-question="How do I check my leave balance?">How do I check my leave balance?</button>
+                <button class="suggestion-btn" data-question="Who needs to approve my leave request?">Who needs to approve my leave request?</button>
+                <button class="suggestion-btn" data-question="What happens if I take more leaves than allotted?">What happens if I take more leaves than allotted?</button>
+                <button class="suggestion-btn" data-question="How do I apply for maternity/paternity leave?">How do I apply for maternity/paternity leave?</button>
+                <button class="suggestion-btn" data-question="Can I cancel or reschedule my leave once applied?">Can I cancel or reschedule my leave once applied?</button>
+            </div>
+            <div id="payroll-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="When will my salary be credited this month?">When will my salary be credited this month?</button>
+                <button class="suggestion-btn" data-question="How can I download my salary slip?">How can I download my salary slip?</button>
+                <button class="suggestion-btn" data-question="What deductions are shown in my payslip?">What deductions are shown in my payslip?</button>
+                <button class="suggestion-btn" data-question="How is my tax (TDS) calculated?">How is my tax (TDS) calculated?</button>
+                <button class="suggestion-btn" data-question="Who do I contact if my salary is delayed?">Who do I contact if my salary is delayed?</button>
+                <button class="suggestion-btn" data-question="How do I update my bank account details?">How do I update my bank account details?</button>
+                <button class="suggestion-btn" data-question="Can I get an advance on my salary?">Can I get an advance on my salary?</button>
+                <button class="suggestion-btn" data-question="Where can I see my bonus details?">Where can I see my bonus details?</button>
+                <button class="suggestion-btn" data-question="What are the components of my CTC?">What are the components of my CTC?</button>
+                <button class="suggestion-btn" data-question="Why is my salary different from last month?">Why is my salary different from last month?</button>
+            </div>
+            <div id="policies-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="What is the company’s work-from-home policy?">What is the company’s work-from-home policy?</button>
+                <button class="suggestion-btn" data-question="What are the office timings?">What are the office timings?</button>
+                <button class="suggestion-btn" data-question="What is the dress code?">What is the dress code?</button>
+                <button class="suggestion-btn" data-question="How is overtime calculated?">How is overtime calculated?</button>
+                <button class="suggestion-btn" data-question="What is the notice period if I resign?">What is the notice period if I resign?</button>
+                <button class="suggestion-btn" data-question="Does the company provide health insurance?">Does the company provide health insurance?</button>
+                <button class="suggestion-btn" data-question="What is the official travel reimbursement policy?">What is the official travel reimbursement policy?</button>
+                <button class="suggestion-btn" data-question="What is the policy for late arrivals?">What is the policy for late arrivals?</button>
+                <button class="suggestion-btn" data-question="How do I claim expenses?">How do I claim expenses?</button>
+                <button class="suggestion-btn" data-question="What is the probation period for new employees?">What is the probation period for new employees?</button>
+            </div>
+            <div id="benefits-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="Does the company provide health/life insurance?">Does the company provide health/life insurance?</button>
+                <button class="suggestion-btn" data-question="How do I add my family members to insurance coverage?">How do I add my family members to insurance coverage?</button>
+                <button class="suggestion-btn" data-question="What wellness programs are available?">What wellness programs are available?</button>
+                <button class="suggestion-btn" data-question="Are there any learning & development allowances?">Are there any learning & development allowances?</button>
+                <button class="suggestion-btn" data-question="Does the company provide meal vouchers?">Does the company provide meal vouchers?</button>
+                <button class="suggestion-btn" data-question="Are there employee discounts or tie-ups?">Are there employee discounts or tie-ups?</button>
+                <button class="suggestion-btn" data-question="How can I claim travel allowance?">How can I claim travel allowance?</button>
+                <button class="suggestion-btn" data-question="Does the company provide flexible work hours?">Does the company provide flexible work hours?</button>
+                <button class="suggestion-btn" data-question="What employee engagement activities are planned this month?">What employee engagement activities are planned this month?</button>
+                <button class="suggestion-btn" data-question="How do I access the Employee Assistance Program (EAP)?">How do I access the Employee Assistance Program (EAP)?</button>
+            </div>
+            <div id="training-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="How do I register for training programs?">How do I register for training programs?</button>
+                <button class="suggestion-btn" data-question="What are the mandatory courses I must complete?">What are the mandatory courses I must complete?</button>
+                <button class="suggestion-btn" data-question="Can I request training in a specific skill?">Can I request training in a specific skill?</button>
+                <button class="suggestion-btn" data-question="How do I access the learning management system (LMS)?">How do I access the learning management system (LMS)?</button>
+                <button class="suggestion-btn" data-question="Are certifications sponsored by the company?">Are certifications sponsored by the company?</button>
+                <button class="suggestion-btn" data-question="How do I get a mentor assigned?">How do I get a mentor assigned?</button>
+                <button class="suggestion-btn" data-question="What career development programs are available?">What career development programs are available?</button>
+                <button class="suggestion-btn" data-question="How do I track my training progress?">How do I track my training progress?</button>
+                <button class="suggestion-btn" data-question="Can I attend external workshops/seminars?">Can I attend external workshops/seminars?</button>
+                <button class="suggestion-btn" data-question="What growth opportunities exist in my role?">What growth opportunities exist in my role?</button>
+            </div>
+            <div id="appraisal-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="When is the next appraisal cycle?">When is the next appraisal cycle?</button>
+                <button class="suggestion-btn" data-question="How is performance evaluated?">How is performance evaluated?</button>
+                <button class="suggestion-btn" data-question="Who reviews my performance?">Who reviews my performance?</button>
+                <button class="suggestion-btn" data-question="What happens if my performance rating is low?">What happens if my performance rating is low?</button>
+                <button class="suggestion-btn" data-question="How do I appeal against my appraisal?">How do I appeal against my appraisal?</button>
+                <button class="suggestion-btn" data-question="Are promotions linked to appraisal ratings?">Are promotions linked to appraisal ratings?</button>
+                <button class="suggestion-btn" data-question="How do I set goals for the next review?">How do I set goals for the next review?</button>
+                <button class="suggestion-btn" data-question="What is the process for feedback from my manager?">What is the process for feedback from my manager?</button>
+                <button class="suggestion-btn" data-question="Are bonuses linked to performance ratings?">Are bonuses linked to performance ratings?</button>
+                <button class="suggestion-btn" data-question="How can I improve my performance score?">How can I improve my performance score?</button>
+            </div>
+            <div id="joining-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="What documents do I need to submit on joining?">What documents do I need to submit on joining?</button>
+                <button class="suggestion-btn" data-question="How do I get my employee ID card?">How do I get my employee ID card?</button>
+                <button class="suggestion-btn" data-question="What is the onboarding process?">What is the onboarding process?</button>
+                <button class="suggestion-btn" data-question="How do I resign from my position?">How do I resign from my position?</button>
+                <button class="suggestion-btn" data-question="What is the notice period policy?">What is the notice period policy?</button>
+                <button class="suggestion-btn" data-question="Do I need to serve full notice?">Do I need to serve full notice?</button>
+                <button class="suggestion-btn" data-question="How do I get my experience certificate?">How do I get my experience certificate?</button>
+                <button class="suggestion-btn" data-question="When will I get my full & final settlement?">When will I get my full & final settlement?</button>
+                <button class="suggestion-btn" data-question="What is the exit interview process?">What is the exit interview process?</button>
+                <button class="suggestion-btn" data-question="Can the notice period be waived off?">Can the notice period be waived off?</button>
+            </div>
+            <div id="it-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="How do I reset my company email password?">How do I reset my company email password?</button>
+                <button class="suggestion-btn" data-question="Who do I contact if my system is not working?">Who do I contact if my system is not working?</button>
+                <button class="suggestion-btn" data-question="How do I access the HR portal?">How do I access the HR portal?</button>
+                <button class="suggestion-btn" data-question="I forgot my attendance login, what should I do?">I forgot my attendance login, what should I do?</button>
+                <button class="suggestion-btn" data-question="Can I access company systems remotely?">Can I access company systems remotely?</button>
+                <button class="suggestion-btn" data-question="How do I raise an IT support ticket?">How do I raise an IT support ticket?</button>
+                <button class="suggestion-btn" data-question="Why am I unable to access certain files?">Why am I unable to access certain files?</button>
+                <button class="suggestion-btn" data-question="How do I update my official email signature?">How do I update my official email signature?</button>
+                <button class="suggestion-btn" data-question="How do I set up VPN access?">How do I set up VPN access?</button>
+                <button class="suggestion-btn" data-question="How do I get a new laptop or replacement device?">How do I get a new laptop or replacement device?</button>
+            </div>
+            <div id="relations-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="How can I raise a grievance?">How can I raise a grievance?</button>
+                <button class="suggestion-btn" data-question="Who should I talk to if I face workplace harassment?">Who should I talk to if I face workplace harassment?</button>
+                <button class="suggestion-btn" data-question="What is the company’s policy on workplace misconduct?">What is the company’s policy on workplace misconduct?</button>
+                <button class="suggestion-btn" data-question="How do I report unethical behavior?">How do I report unethical behavior?</button>
+                <button class="suggestion-btn" data-question="Who do I approach for conflict resolution?">Who do I approach for conflict resolution?</button>
+                <button class="suggestion-btn" data-question="Is there an anonymous complaint system?">Is there an anonymous complaint system?</button>
+                <button class="suggestion-btn" data-question="How do I contact the HR business partner for my team?">How do I contact the HR business partner for my team?</button>
+                <button class="suggestion-btn" data-question="What support is available for mental health?">What support is available for mental health?</button>
+                <button class="suggestion-btn" data-question="How do I report bullying in the workplace?">How do I report bullying in the workplace?</button>
+                <button class="suggestion-btn" data-question="What is the process for disciplinary action?">What is the process for disciplinary action?</button>
+            </div>
+            <div id="general-suggestions" class="mt-4 flex flex-wrap gap-2 hidden">
+                <button class="suggestion-btn" data-question="How do I update my personal details (address, phone, emergency contact)?">How do I update my personal details (address, phone, emergency contact)?</button>
+                <button class="suggestion-btn" data-question="Where can I find the employee handbook?">Where can I find the employee handbook?</button>
+                <button class="suggestion-btn" data-question="How do I apply for internal job postings?">How do I apply for internal job postings?</button>
+                <button class="suggestion-btn" data-question="Where can I check holiday lists?">Where can I check holiday lists?</button>
+                <button class="suggestion-btn" data-question="Who do I contact for HR queries?">Who do I contact for HR queries?</button>
+                <button class="suggestion-btn" data-question="How do I book meeting rooms or office facilities?">How do I book meeting rooms or office facilities?</button>
+                <button class="suggestion-btn" data-question="What holidays are considered public holidays?">What holidays are considered public holidays?</button>
+                <button class="suggestion-btn" data-question="How do I get a letter for visa/bank purposes?">How do I get a letter for visa/bank purposes?</button>
+                <button class="suggestion-btn" data-question="Where can I find company announcements?">Where can I find company announcements?</button>
+                <button class="suggestion-btn" data-question="How do I get HR contact details?">How do I get HR contact details?</button>
+            </div>
+        </div>
+
+        <footer class="p-4 bg-gray-50 border-t border-gray-200">
+            <div class="flex items-center space-x-4">
+                <input type="text" id="user-input" placeholder="Type your message..." class="flex-grow p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200">
+                <button id="send-btn" class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl shadow-lg transition-all duration-200 transform active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                title: "HR Chatbot",
+                subtitle: "Ask me anything about company policies, leave, payroll, and more!",
+                welcome: "Welcome to the HR Chatbot! I can answer common questions about company policies. Please select a category to see a list of questions I can answer.",
+                selectTopic: "Select a Topic",
+                categoryTitles: {
+                    leave: "Leave & Attendance",
+                    payroll: "Payroll & Salary",
+                    policies: "HR Policies",
+                    benefits: "Benefits & Perks",
+                    training: "Career & Training",
+                    appraisal: "Performance & Appraisal",
+                    joining: "Joining & Exit Process",
+                    it: "IT & System Support",
+                    relations: "Employee Relations",
+                    general: "General Queries"
+                },
+                placeholder: "Type your message...",
+                answers: {
+                    "how many paid leaves do i have left this year?": "The best way to get an accurate number is to check your leave balance directly on the HR portal or your company's attendance management system. The system updates in real-time to show you exactly how many paid leaves you have available.",
+                    "what is the process to apply for leave?": "To apply for leave, log in to the HR portal or your company's designated leave application system. Navigate to the leave section, fill out the leave request form with the start and end dates, specify the type of leave, and provide a reason. Submit the request, which will then be sent to your manager for approval.",
+                    "can i carry forward unused leaves?": "This depends entirely on company policy. Some companies allow a certain number of unused leaves to be carried forward to the next year, while others have a 'use it or lose it' policy. You can find this information in the employee handbook or on the HR portal.",
+                    "what is the maximum number of sick leaves allowed?": "The maximum number of sick leaves is specified in your employment contract and the company's leave policy. These are typically distinct from paid or casual leaves and may require a doctor's note for extended periods.",
+                    "can i apply for half-day leave?": "Yes, most companies allow for half-day leave applications. The process is the same as for a full-day leave, but you'll need to specify that you're applying for a half-day. This is useful for appointments or personal errands.",
+                    "how do i check my leave balance?": "You can check your leave balance by logging into the HR portal. Look for a section titled 'Leave Management,' 'My Leave Balance,' or 'Attendance.' Your current balance for various leave types (casual, sick, etc.) should be displayed there.",
+                    "who needs to approve my leave request?": "Your immediate manager is the primary approver for all leave requests. In some cases, for very long leaves or special circumstances, it may require a secondary approval from the HR department or a department head.",
+                    "what happens if i take more leaves than allotted?": "Taking more leaves than allotted typically results in your salary being deducted for the extra days taken. This is often referred to as 'Leave Without Pay' (LWP).",
+                    "how do i apply for maternity/paternity leave?": "To apply for maternity or paternity leave, you'll need to follow a formal process. This usually involves notifying your manager and HR department in writing well in advance, providing any necessary medical documents, and filling out a specific application form provided by HR.",
+                    "can i cancel or reschedule my leave once applied?": "Yes, you can usually cancel or reschedule a leave request through the same system you used to apply for it. However, if the leave has already been approved, you may need to speak with your manager and HR to confirm the changes.",
+                    "when will my salary be credited this month?": "Salaries are generally credited on the last working day of the month. This can vary depending on the company and month, but this is the most common practice.",
+                    "how can i download my salary slip?": "Your salary slips are available on the HR portal or the designated payroll system. They are typically uploaded a few days after your salary is credited. Log in, find the 'Payslip' or 'Salary Slip' section, and download the PDF for the relevant month.",
+                    "what deductions are shown in my payslip?": "Common deductions on your payslip include taxes (TDS), Provident Fund (PF), and Professional Tax (PT). Other deductions might include health insurance premiums, loan repayments, or company-specific contributions.",
+                    "how is my tax (tds) calculated?": "Your Tax Deducted at Source (TDS) is calculated based on your total annual income and tax declarations. The company uses your investment and expense declarations to calculate your tax liability for the year and then deducts it in equal installments each month.",
+                    "who do i contact if my salary is delayed?": "If your salary is delayed, your first point of contact should be the HR or Payroll department. They can provide information on the reason for the delay and when you can expect your salary to be credited.",
+                    "how do i update my bank account details?": "To update your bank account details, you will need to submit a formal request to the HR or Payroll department. This often requires a signed form and a copy of a canceled check or bank statement for verification to prevent fraud.",
+                    "can i get an advance on my salary?": "Salary advances are not a standard offering in most companies. This would depend entirely on company policy and would likely only be approved in extreme circumstances with a valid reason.",
+                    "where can i see my bonus details?": "Details regarding bonuses, including performance bonuses, are usually mentioned on a separate payslip or a formal letter. You can also find this information in the 'Compensation' section of your HR portal.",
+                    "what are the components of my ctc?": "Your Cost to Company (CTC) is the total amount an employer spends on you in a year. This includes your basic salary, allowances (HRA, travel, etc.), statutory contributions (PF, gratuity), bonuses, and other benefits like health insurance premiums.",
+                    "why is my salary different from last month?": "Your salary could be different due to various reasons, such as a different number of working days in the month, overtime pay, deductions for leave without pay, or a new bonus or allowance. Check your payslip for a detailed breakdown of the components.",
+                    "what is the company’s work-from-home policy?": "Work-from-home (WFH) policies vary. They might allow a certain number of WFH days per month, be based on a hybrid model, or be at the manager's discretion. The full policy is outlined in the employee handbook.",
+                    "what are the office timings?": "Office timings are typically specified in your offer letter or employee handbook. Many companies offer flexible timings with core hours, while others have a fixed schedule (e.g., 9 AM to 6 PM).",
+                    "what is the dress code?": "Most companies follow a business casual dress code. This means no formal suits, but also no overly casual wear like shorts or flip-flops. The specific rules are in the employee handbook.",
+                    "how is overtime calculated?": "Overtime is calculated based on the number of hours you work beyond your standard work hours. The calculation rate and whether it's paid or compensated with time off depend on your company's policy and local labor laws.",
+                    "what is the notice period if i resign?": "The notice period is the time you must work after submitting your resignation. It is stated in your offer letter or employment contract and is typically 30, 60, or 90 days.",
+                    "does the company provide health insurance?": "Most companies provide a group health insurance plan for all full-time employees. You can find the details of coverage, including any co-pays or deductibles, on the HR portal.",
+                    "what is the official travel reimbursement policy?": "The travel reimbursement policy outlines what expenses are covered during official travel (e.g., flights, accommodation, food) and the process for submitting expense reports for reimbursement.",
+                    "what is the policy for late arrivals?": "Most companies track attendance and have a policy on late arrivals. Frequent tardiness can affect your performance evaluation or lead to disciplinary action.",
+                    "how do i claim expenses?": "To claim expenses (e.g., travel, client dinners), you must submit an expense report through the designated company system. You will need to upload receipts and provide a reason for the expense.",
+                    "what is the probation period for new employees?": "The probation period is a trial period for new employees to assess their fit for the role. It typically lasts for three to six months, during which time your performance is closely monitored.",
+                    "does the company provide health/life insurance?": "Yes, the company provides both health and life insurance as a benefit to all eligible employees. You can find all the details of your coverage on the HR portal or by contacting HR.",
+                    "how do i add my family members to insurance coverage?": "To add family members (spouse, children, parents) to your insurance, you will need to fill out a form on the HR portal during the enrollment period. You may have to pay an additional premium for their coverage.",
+                    "what wellness programs are available?": "Wellness programs can include gym memberships, mental health counseling, or fitness challenges. You can check the HR portal or company announcements for available programs.",
+                    "are there any learning & development allowances?": "Many companies offer a budget for employees to use for professional development, such as online courses or certifications. Check with your manager or the HR team for details.",
+                    "does the company provide meal vouchers?": "Some companies provide meal vouchers or have subsidized cafeterias. You can check your offer letter or the HR portal for details.",
+                    "are there employee discounts or tie-ups?": "Companies often have tie-ups with various vendors for employee discounts on products or services. Check the HR portal or company intranet for a list of these partnerships.",
+                    "how can i claim travel allowance?": "You can claim your travel allowance by submitting an expense report through the company's designated system. You must provide details of the travel and include receipts.",
+                    "does the company provide flexible work hours?": "Many companies offer flexible work hours, allowing employees to start and end their workday within a specified time frame. Your manager can provide more details.",
+                    "what employee engagement activities are planned this month?": "Employee engagement activities are typically announced on the company intranet, in group emails, or on a dedicated HR platform. Check these channels for information on upcoming events.",
+                    "how do i access the employee assistance program (eap)?": "The Employee Assistance Program (EAP) is a confidential service for employees and their families to help with personal and work-related issues. You can access it through the contact information provided by the HR department.",
+                    "how do i register for training programs?": "You can register for training programs on the company's Learning Management System (LMS). The LMS allows you to browse and enroll in various courses and workshops.",
+                    "what are the mandatory courses i must complete?": "Mandatory courses, such as those on data privacy, cybersecurity, or workplace harassment, are usually assigned to you upon joining. You will receive notifications or emails with deadlines for their completion.",
+                    "can i request training in a specific skill?": "Yes, you can request training for a specific skill by speaking with your manager. If it aligns with your career path and team goals, they can approve it.",
+                    "how do i access the learning management system (lms)?": "You can access the LMS through the company intranet or a direct link provided by the HR department. You'll typically log in with your company credentials.",
+                    "are certifications sponsored by the company?": "Some certifications are sponsored by the company, especially if they are relevant to your role. You should discuss this with your manager, who can then get approval from the department head or HR.",
+                    "how do i get a mentor assigned?": "Many companies have formal mentorship programs. You can either sign up for one through the HR department or ask your manager to connect you with a senior employee in your field.",
+                    "what career development programs are available?": "Career development programs can include workshops, leadership training, and cross-functional projects. The details are usually available on the company intranet or through HR announcements.",
+                    "how do i track my training progress?": "Your training progress is automatically tracked on the LMS. You can log in to view the courses you have completed, your scores, and any pending courses.",
+                    "can i attend external workshops/seminars?": "You can attend external workshops or seminars, but you must get approval from your manager and HR beforehand. The company may cover the cost if it's relevant to your job.",
+                    "what growth opportunities exist in my role?": "You should have a career conversation with your manager to discuss growth opportunities. They can help you identify a career path, potential promotions, or skills you need to develop.",
+                    "when is the next appraisal cycle?": "The appraisal cycle usually happens annually. You will receive an email from HR announcing the start of the cycle, which will include a timeline and instructions.",
+                    "how is performance evaluated?": "Performance is evaluated based on your goals, feedback from your manager and peers, and your contribution to team and company objectives.",
+                    "who reviews my performance?": "Your immediate manager reviews your performance. They may also gather feedback from your peers, other managers you have worked with, and direct reports.",
+                    "what happens if my performance rating is low?": "If your performance rating is low, your manager will work with you to create a Performance Improvement Plan (PIP). The PIP will outline specific goals and a timeline for improvement.",
+                    "how do i appeal against my appraisal?": "If you disagree with your appraisal rating, you can submit a formal appeal to the HR department. They will review your case with your manager and other relevant stakeholders.",
+                    "are promotions linked to appraisal ratings?": "Yes, promotions are directly linked to your appraisal ratings and overall performance. Consistently high ratings and a demonstrated readiness for a larger role are prerequisites for a promotion.",
+                    "how do i set goals for the next review?": "You should set goals in collaboration with your manager. The goals should be specific, measurable, achievable, relevant, and time-bound (SMART).",
+                    "what is the process for feedback from my manager?": "You will have regular one-on-one meetings with your manager for ongoing feedback. Formal feedback is also provided during the performance appraisal cycle.",
+                    "are bonuses linked to performance ratings?": "Yes, bonuses are typically linked to your performance ratings and the company's overall financial performance. Higher ratings can result in a larger bonus.",
+                    "how can i improve my performance score?": "You can improve your performance score by consistently meeting or exceeding your goals, seeking feedback from your manager, and proactively taking on new responsibilities.",
+                    "what documents do i need to submit on joining?": "You will need to submit a set of documents, including your educational certificates, previous employment letters, a copy of your Aadhar card and PAN card, and a passport-sized photograph.",
+                    "how do i get my employee id card?": "Your employee ID card will be issued by the HR department or the administration team during your onboarding process.",
+                    "what is the onboarding process?": "The onboarding process includes a series of orientation sessions to help you understand the company culture, policies, and your role. You'll also complete necessary paperwork and get set up on the company systems.",
+                    "how do i resign from my position?": "To resign, you should submit a formal resignation letter to your manager with a copy to the HR department. The letter should clearly state your last working day.",
+                    "what is the notice period policy?": "The notice period is the time you must serve after you resign, as outlined in your employment contract. It allows the company time to find a replacement and ensures a smooth transition.",
+                    "do i need to serve full notice?": "Yes, you are expected to serve your full notice period as per your contract. If you are unable to, the company may deduct your salary for the unserved period.",
+                    "how do i get my experience certificate?": "Your experience certificate will be provided to you as part of your full and final settlement after your last day of employment.",
+                    "when will i get my full & final settlement?": "Your full and final settlement, which includes your final month's salary, any pending bonuses, and a PF or gratuity payout, will be processed a certain number of days after your last working day, as per company policy.",
+                    "what is the exit interview process?": "An exit interview is a meeting with the HR department where you can provide feedback on your experience with the company. It's a way for the company to understand why employees are leaving and to improve.",
+                    "can the notice period be waived off?": "Waiving off the notice period is rare and at the company's discretion. This may happen if there is a mutual agreement or in special circumstances.",
+                    "how do i reset my company email password?": "You can reset your company email password using the self-service password reset tool. If you can't access it, you can contact the IT Helpdesk for assistance.",
+                    "who do i contact if my system is not working?": "If your system is not working, you should raise an IT support ticket through the company's helpdesk portal or call the IT support team directly.",
+                    "how do i access the hr portal?": "You can access the HR portal via the company intranet or a direct link. You will need your employee credentials to log in.",
+                    "i forgot my attendance login, what should i do?": "If you forgot your attendance login, you should contact the HR or administration team. They can help you reset your credentials.",
+                    "can i access company systems remotely?": "Yes, you can access company systems remotely using a VPN (Virtual Private Network) and your company credentials. The IT team can help you set this up.",
+                    "how do i raise an it support ticket?": "To raise an IT support ticket, log in to the company's IT Helpdesk portal. Fill out the form with your issue and your contact information.",
+                    "why am i unable to access certain files?": "Your access to certain files may be restricted based on your role or department for security and confidentiality reasons. If you believe you should have access, contact the file owner or IT support.",
+                    "how do i update my official email signature?": "You can update your official email signature in your email client's settings. Follow the company's guidelines for the correct format, which can be found on the intranet.",
+                    "how do i set up vpn access?": "The IT department will provide you with the necessary software and instructions for setting up VPN access. Contact them to request the setup.",
+                    "how do i get a new laptop or replacement device?": "You can get a new laptop or replacement device by raising a request with your manager or the IT department. They will assess your needs and process the request.",
+                    "how can i raise a grievance?": "You can raise a grievance by speaking with your manager, your HR Business Partner, or by submitting a formal complaint through the company's confidential grievance redressal portal.",
+                    "who should i talk to if i face workplace harassment?": "If you face workplace harassment, you should immediately contact the HR department or a member of the Internal Complaints Committee (ICC), which is a dedicated body to handle such issues.",
+                    "what is the company’s policy on workplace misconduct?": "The company's policy on workplace misconduct is outlined in the employee handbook. It typically includes strict guidelines against harassment, discrimination, and other forms of unethical behavior.",
+                    "how do i report unethical behavior?": "You can report unethical behavior to your manager, the HR department, or through the company's ethics hotline or a designated anonymous reporting system.",
+                    "who do i approach for conflict resolution?": "For conflict resolution, you should first try to resolve the issue with the other person. If that fails, you can approach your manager or the HR department to mediate.",
+                    "is there an anonymous complaint system?": "Yes, many companies have an anonymous complaint system or a grievance portal to ensure employees can report issues without fear of retaliation.",
+                    "how do i contact the hr business partner for my team?": "You can find your HR Business Partner's contact information on the company's intranet or by asking your manager or a colleague.",
+                    "what support is available for mental health?": "Companies often provide support for mental health through the Employee Assistance Program (EAP) or by partnering with mental health service providers.",
+                    "how do i report bullying in the workplace?": "You can report bullying to your manager or the HR department. All reports are taken seriously and are investigated by the appropriate authorities.",
+                    "what is the process for disciplinary action?": "The process for disciplinary action involves a formal investigation, a show-cause notice, and a hearing. The final decision is based on the findings of the investigation.",
+                    "how do i update my personal details (address, phone, emergency contact)?": "You can update your personal details by logging into the HR portal and navigating to your profile. This is important to ensure your records are always current.",
+                    "where can i find the employee handbook?": "The employee handbook is available on the company intranet or on the HR portal. It contains all the essential information about company policies, benefits, and code of conduct.",
+                    "how do i apply for internal job postings?": "Internal job postings are typically listed on the company intranet or a dedicated career portal. You can apply directly through that system.",
+                    "where can i check holiday lists?": "You can find the official company holiday list on the intranet, the HR portal, or in the employee handbook.",
+                    "who do i contact for hr queries?": "For most HR queries, you can contact your HR Business Partner or the general HR helpdesk.",
+                    "how do i book meeting rooms or office facilities?": "Meeting rooms can be booked through a dedicated booking system or a shared calendar like Outlook.",
+                    "what holidays are considered public holidays?": "The company follows the public holidays as per the local government's list. This is available on the intranet.",
+                    "how do i get a letter for visa/bank purposes?": "You can request a letter for visa or bank purposes from the HR department by submitting a formal request.",
+                    "where can i find company announcements?": "Company announcements are typically made via email, on the company intranet, or during all-hands meetings.",
+                    "how do i get hr contact details?": "You can find the contact details for the HR department on the company's intranet under the 'Contacts' or 'HR' section."
+                },
+                questions: {
+                    "How many paid leaves do I have left this year?": "How many paid leaves do I have left this year?",
+                    "What is the process to apply for leave?": "What is the process to apply for leave?",
+                    "Can I carry forward unused leaves?": "Can I carry forward unused leaves?",
+                    "What is the maximum number of sick leaves allowed?": "What is the maximum number of sick leaves allowed?",
+                    "Can I apply for half-day leave?": "Can I apply for half-day leave?",
+                    "How do I check my leave balance?": "How do I check my leave balance?",
+                    "Who needs to approve my leave request?": "Who needs to approve my leave request?",
+                    "What happens if I take more leaves than allotted?": "What happens if I take more leaves than allotted?",
+                    "How do I apply for maternity/paternity leave?": "How do I apply for maternity/paternity leave?",
+                    "Can I cancel or reschedule my leave once applied?": "Can I cancel or reschedule my leave once applied?",
+                    "When will my salary be credited this month?": "When will my salary be credited this month?",
+                    "How can I download my salary slip?": "How can I download my salary slip?",
+                    "What deductions are shown in my payslip?": "What deductions are shown in my payslip?",
+                    "How is my tax (TDS) calculated?": "How is my tax (TDS) calculated?",
+                    "Who do I contact if my salary is delayed?": "Who do I contact if my salary is delayed?",
+                    "How do I update my bank account details?": "How do I update my bank account details?",
+                    "Can I get an advance on my salary?": "Can I get an advance on my salary?",
+                    "Where can I see my bonus details?": "Where can I see my bonus details?",
+                    "What are the components of my CTC?": "What are the components of my CTC?",
+                    "Why is my salary different from last month?": "Why is my salary different from last month?",
+                    "What is the company’s work-from-home policy?": "What is the company’s work-from-home policy?",
+                    "What are the office timings?": "What are the office timings?",
+                    "What is the dress code?": "What is the dress code?",
+                    "How is overtime calculated?": "How is overtime calculated?",
+                    "What is the notice period if I resign?": "What is the notice period if I resign?",
+                    "Does the company provide health insurance?": "Does the company provide health insurance?",
+                    "What is the official travel reimbursement policy?": "What is the official travel reimbursement policy?",
+                    "What is the policy for late arrivals?": "What is the policy for late arrivals?",
+                    "How do I claim expenses?": "How do I claim expenses?",
+                    "What is the probation period for new employees?": "What is the probation period for new employees?",
+                    "Does the company provide health/life insurance?": "Does the company provide health/life insurance?",
+                    "How do I add my family members to insurance coverage?": "How do I add my family members to insurance coverage?",
+                    "What wellness programs are available?": "What wellness programs are available?",
+                    "Are there any learning & development allowances?": "Are there any learning & development allowances?",
+                    "Does the company provide meal vouchers?": "Does the company provide meal vouchers?",
+                    "Are there employee discounts or tie-ups?": "Are there employee discounts or tie-ups?",
+                    "How can I claim travel allowance?": "How can I claim travel allowance?",
+                    "Does the company provide flexible work hours?": "Does the company provide flexible work hours?",
+                    "What employee engagement activities are planned this month?": "What employee engagement activities are planned this month?",
+                    "How do I access the Employee Assistance Program (EAP)?": "How do I access the Employee Assistance Program (EAP)?",
+                    "How do I register for training programs?": "How do I register for training programs?",
+                    "What are the mandatory courses I must complete?": "What are the mandatory courses I must complete?",
+                    "Can I request training in a specific skill?": "Can I request training in a specific skill?",
+                    "How do I access the learning management system (LMS)?": "How do I access the learning management system (LMS)?",
+                    "Are certifications sponsored by the company?": "Are certifications sponsored by the company?",
+                    "How do I get a mentor assigned?": "How do I get a mentor assigned?",
+                    "What career development programs are available?": "What career development programs are available?",
+                    "How do I track my training progress?": "How do I track my training progress?",
+                    "Can I attend external workshops/seminars?": "Can I attend external workshops/seminars?",
+                    "What growth opportunities exist in my role?": "What growth opportunities exist in my role?",
+                    "When is the next appraisal cycle?": "When is the next appraisal cycle?",
+                    "How is performance evaluated?": "How is performance evaluated?",
+                    "Who reviews my performance?": "Who reviews my performance?",
+                    "What happens if my performance rating is low?": "What happens if my performance rating is low?",
+                    "How do I appeal against my appraisal?": "How do I appeal against my appraisal?",
+                    "Are promotions linked to appraisal ratings?": "Are promotions linked to appraisal ratings?",
+                    "How do I set goals for the next review?": "How do I set goals for the next review?",
+                    "What is the process for feedback from my manager?": "What is the process for feedback from my manager?",
+                    "Are bonuses linked to performance ratings?": "Are bonuses linked to performance ratings?",
+                    "How can I improve my performance score?": "How can I improve my performance score?",
+                    "What documents do I need to submit on joining?": "What documents do I need to submit on joining?",
+                    "How do I get my employee ID card?": "How do I get my employee ID card?",
+                    "What is the onboarding process?": "What is the onboarding process?",
+                    "How do I resign from my position?": "How do I resign from my position?",
+                    "What is the notice period policy?": "What is the notice period policy?",
+                    "Do I need to serve full notice?": "Do I need to serve full notice?",
+                    "How do I get my experience certificate?": "How do I get my experience certificate?",
+                    "When will I get my full & final settlement?": "When will I get my full & final settlement?",
+                    "What is the exit interview process?": "What is the exit interview process?",
+                    "Can the notice period be waived off?": "Can the notice period be waived off?",
+                    "How do I reset my company email password?": "How do I reset my company email password?",
+                    "Who do I contact if my system is not working?": "Who do I contact if my system is not working?",
+                    "How do I access the HR portal?": "How do I access the HR portal?",
+                    "I forgot my attendance login, what should i do?": "I forgot my attendance login, what should I do?",
+                    "Can I access company systems remotely?": "Can I access company systems remotely?",
+                    "How do I raise an IT support ticket?": "How do I raise an IT support ticket?",
+                    "Why am I unable to access certain files?": "Why am I unable to access certain files?",
+                    "How do I update my official email signature?": "How do I update my official email signature?",
+                    "How do I set up VPN access?": "How do I set up VPN access?",
+                    "How do I get a new laptop or replacement device?": "How do I get a new laptop or replacement device?",
+                    "How can I raise a grievance?": "How can I raise a grievance?",
+                    "Who should I talk to if I face workplace harassment?": "Who should I talk to if I face workplace harassment?",
+                    "What is the company’s policy on workplace misconduct?": "What is the company’s policy on workplace misconduct?",
+                    "How do I report unethical behavior?": "How do I report unethical behavior?",
+                    "Who do I approach for conflict resolution?": "Who do I approach for conflict resolution?",
+                    "Is there an anonymous complaint system?": "Is there an anonymous complaint system?",
+                    "How do I contact the HR business partner for my team?": "How do I contact the HR business partner for my team?",
+                    "What support is available for mental health?": "What support is available for mental health?",
+                    "How do I report bullying in the workplace?": "How do I report bullying in the workplace?",
+                    "What is the process for disciplinary action?": "What is the process for disciplinary action?",
+                    "How do I update my personal details (address, phone, emergency contact)?": "How do I update my personal details (address, phone, emergency contact)?",
+                    "Where can I find the employee handbook?": "Where can I find the employee handbook?",
+                    "How do I apply for internal job postings?": "How do I apply for internal job postings?",
+                    "Where can I check holiday lists?": "Where can I check holiday lists?",
+                    "Who do I contact for HR queries?": "Who do I contact for HR queries?",
+                    "How do I book meeting rooms or office facilities?": "How do I book meeting rooms or office facilities?",
+                    "What holidays are considered public holidays?": "What holidays are considered public holidays?",
+                    "How do I get a letter for visa/bank purposes?": "How do I get a letter for visa/bank purposes?",
+                    "Where can I find company announcements?": "Where can I find company announcements?",
+                    "How do I get HR contact details?": "How do I get HR contact details?"
+                }
+            },
+            hi: {
+                title: "एचआर चैटबॉट",
+                subtitle: "कंपनी की नीतियों, छुट्टियों, पेरोल और बहुत कुछ के बारे में मुझसे कुछ भी पूछें!",
+                welcome: "एचआर चैटबॉट में आपका स्वागत है! मैं कंपनी की नीतियों के बारे में सामान्य प्रश्नों का उत्तर दे सकता हूं। कृपया उन प्रश्नों की सूची देखने के लिए एक श्रेणी का चयन करें जिनका मैं उत्तर दे सकता हूँ।",
+                selectTopic: "एक विषय चुनें",
+                categoryTitles: {
+                    leave: "छुट्टी और उपस्थिति",
+                    payroll: "पेरोल और वेतन",
+                    policies: "एचआर नीतियां",
+                    benefits: "लाभ और भत्ते",
+                    training: "कैरियर और प्रशिक्षण",
+                    appraisal: "प्रदर्शन और मूल्यांकन",
+                    joining: "शामिल होना और बाहर निकलना",
+                    it: "आईटी और सिस्टम सहायता",
+                    relations: "कर्मचारी संबंध",
+                    general: "सामान्य प्रश्न"
+                },
+                placeholder: "अपना संदेश टाइप करें...",
+                answers: {
+                    "इस साल मेरी कितनी सशुल्क छुट्टियाँ बची हैं?": "सटीक संख्या प्राप्त करने का सबसे अच्छा तरीका सीधे एचआर पोर्टल या अपनी कंपनी के उपस्थिति प्रबंधन प्रणाली पर अपनी छुट्टी का शेष देखना है। प्रणाली आपको उपलब्ध सशुल्क छुट्टियों की संख्या को ठीक से दिखाने के लिए वास्तविक समय में अपडेट होती है।",
+                    "छुट्टी के लिए आवेदन करने की प्रक्रिया क्या है?": "छुट्टी के लिए आवेदन करने के लिए, एचआर पोर्टल या अपनी कंपनी के नामित छुट्टी आवेदन प्रणाली में लॉग इन करें। छुट्टी अनुभाग पर जाएं, प्रारंभ और समाप्ति तिथियों के साथ छुट्टी अनुरोध फ़ॉर्म भरें, छुट्टी का प्रकार निर्दिष्ट करें और एक कारण प्रदान करें। अनुरोध जमा करें, जिसे आपके प्रबंधक को अनुमोदन के लिए भेजा जाएगा।",
+                    "क्या मैं अप्रयुक्त पत्तियों को आगे ले जा सकता हूँ?": "यह पूरी तरह से कंपनी की नीति पर निर्भर करता है। कुछ कंपनियां अगले वर्ष में अप्रयुक्त पत्तियों की एक निश्चित संख्या को आगे ले जाने की अनुमति देती हैं, जबकि अन्य में 'इसका उपयोग करें या इसे खो दें' की नीति होती है। आप इस जानकारी को कर्मचारी पुस्तिका या एचआर पोर्टल पर पा सकते हैं।",
+                    "अधिकतम कितनी बीमार पत्तियों की अनुमति है?": "अधिकतम बीमार पत्तियों की संख्या आपके रोजगार अनुबंध और कंपनी की छुट्टी नीति में निर्दिष्ट है। ये आमतौर पर सशुल्क और आकस्मिक पत्तियों से अलग होते हैं और विस्तारित अवधि के लिए डॉक्टर के नोट की आवश्यकता हो सकती है।",
+                    "क्या मैं आधे दिन की छुट्टी के लिए आवेदन कर सकता हूँ?": "हाँ, अधिकांश कंपनियां आधे दिन की छुट्टी के आवेदनों की अनुमति देती हैं। प्रक्रिया पूरे दिन की छुट्टी के समान है, लेकिन आपको यह निर्दिष्ट करना होगा कि आप आधे दिन के लिए आवेदन कर रहे हैं। यह नियुक्तियों या व्यक्तिगत कार्यों के लिए उपयोगी है।",
+                    "मैं अपनी छुट्टी का शेष कैसे देखूं?": "आप एचआर पोर्टल में लॉग इन करके अपनी छुट्टी का शेष देख सकते हैं। 'छुट्टी प्रबंधन', 'मेरी छुट्टी का शेष' या 'उपस्थिति' नामक अनुभाग देखें। विभिन्न छुट्टी प्रकारों (आकस्मिक, बीमार, आदि) के लिए आपका वर्तमान शेष वहां प्रदर्शित होना चाहिए।",
+                    "मेरे छुट्टी अनुरोध को कौन अनुमोदित करता है?": "आपका तत्काल प्रबंधक सभी छुट्टी अनुरोधों के लिए प्राथमिक अनुमोदक होता है। कुछ मामलों में, बहुत लंबी छुट्टियों या विशेष परिस्थितियों के लिए, इसे एचआर विभाग या एक विभाग प्रमुख से एक द्वितीयक अनुमोदन की आवश्यकता हो सकती है।",
+                    "क्या होता है यदि मैं आवंटित पत्तियों से अधिक लेता हूँ?": "आवंटित पत्तियों से अधिक लेने से आमतौर पर आपके वेतन में लिए गए अतिरिक्त दिनों के लिए कटौती होती है। इसे अक्सर 'बिना वेतन के छुट्टी' (LWP) के रूप में जाना जाता है।",
+                    "मैं मातृत्व/पितृत्व अवकाश के लिए कैसे आवेदन करूं?": "मातृत्व या पितृत्व अवकाश के लिए आवेदन करने के लिए, आपको एक औपचारिक प्रक्रिया का पालन करना होगा। इसमें आमतौर पर आपके प्रबंधक और एचआर विभाग को अग्रिम में लिखित रूप में सूचित करना, किसी भी आवश्यक चिकित्सा दस्तावेज़ को प्रदान करना और एचआर द्वारा प्रदान किए गए एक विशिष्ट आवेदन फ़ॉर्म को भरना शामिल है।",
+                    "क्या मैं एक बार आवेदन करने के बाद अपनी छुट्टी को रद्द या पुनर्निर्धारित कर सकता हूँ?": "हाँ, आप आमतौर पर उसी प्रणाली के माध्यम से एक छुट्टी अनुरोध को रद्द या पुनर्निर्धारित कर सकते हैं जिसका उपयोग आपने इसके लिए आवेदन करने के लिए किया था। हालांकि, यदि छुट्टी पहले ही अनुमोदित हो चुकी है, तो आपको परिवर्तनों की पुष्टि करने के लिए अपने प्रबंधक और एचआर से बात करने की आवश्यकता हो सकती है।",
+                    "इस महीने मेरा वेतन कब जमा होगा?": "वेतन आमतौर पर महीने के अंतिम कार्य दिवस पर जमा होता है। यह कंपनी और महीने के आधार पर भिन्न हो सकता है, लेकिन यह सबसे आम अभ्यास है।",
+                    "मैं अपनी वेतन पर्ची कैसे डाउनलोड कर सकता हूँ?": "आपकी वेतन पर्ची एचआर पोर्टल या नामित पेरोल प्रणाली पर उपलब्ध है। वे आमतौर पर आपके वेतन जमा होने के कुछ दिनों बाद अपलोड की जाती हैं। लॉग इन करें, 'वेतन पर्ची' या 'वेतन पर्ची' अनुभाग ढूंढें, और संबंधित महीने के लिए पीडीएफ डाउनलोड करें।",
+                    "मेरी वेतन पर्ची में कौन सी कटौतियाँ दिखाई देती हैं?": "आपकी वेतन पर्ची पर सामान्य कटौतियों में कर (टीडीएस), भविष्य निधि (पीएफ), और पेशेवर कर (पीटी) शामिल हैं। अन्य कटौतियों में स्वास्थ्य बीमा प्रीमियम, ऋण चुकौती, या कंपनी-विशिष्ट योगदान शामिल हो सकते हैं।",
+                    "मेरे कर (टीडीएस) की गणना कैसे की जाती है?": "आपके स्रोत पर काटे गए कर (टीडीएस) की गणना आपकी कुल वार्षिक आय और कर घोषणाओं के आधार पर की जाती है। कंपनी वर्ष के लिए आपकी कर देयता की गणना करने के लिए आपकी निवेश और व्यय घोषणाओं का उपयोग करती है और फिर इसे हर महीने समान किश्तों में काटती है।",
+                    "यदि मेरा वेतन विलंबित हो जाए तो मैं किससे संपर्क करूं?": "यदि आपका वेतन विलंबित हो जाता है, तो आपका पहला संपर्क बिंदु एचआर या पेरोल विभाग होना चाहिए। वे देरी के कारण और आप अपने वेतन के जमा होने की उम्मीद कब कर सकते हैं, इस बारे में जानकारी प्रदान कर सकते हैं।",
+                    "मैं अपने बैंक खाते का विवरण कैसे अपडेट करूं?": "अपने बैंक खाते का विवरण अपडेट करने के लिए, आपको एचआर या पेरोल विभाग को एक औपचारिक अनुरोध जमा करना होगा। धोखाधड़ी को रोकने के लिए सत्यापन के लिए एक हस्ताक्षरित फ़ॉर्म और एक रद्द किए गए चेक या बैंक स्टेटमेंट की एक प्रति की आवश्यकता होती है।",
+                    "क्या मुझे अपने वेतन पर अग्रिम मिल सकता है?": "वेतन अग्रिम अधिकांश कंपनियों में एक मानक पेशकश नहीं है। यह पूरी तरह से कंपनी की नीति पर निर्भर करेगा और संभवतः केवल एक वैध कारण के साथ चरम परिस्थितियों में अनुमोदित होगा।",
+                    "मैं अपने बोनस का विवरण कहाँ देख सकता हूँ?": "बोनस से संबंधित विवरण, जिसमें प्रदर्शन बोनस शामिल है, आमतौर पर एक अलग वेतन पर्ची या एक औपचारिक पत्र पर उल्लेख किया जाता है। आप इस जानकारी को अपने एचआर पोर्टल के 'मुआवजा' अनुभाग में भी पा सकते हैं।",
+                    "मेरे सीटीसी के घटक क्या हैं?": "आपकी कंपनी के लिए लागत (CTC) वह कुल राशि है जो एक नियोक्ता एक वर्ष में आप पर खर्च करता है। इसमें आपका मूल वेतन, भत्ते (एचआरए, यात्रा, आदि), वैधानिक योगदान (पीएफ, ग्रेच्युटी), बोनस और स्वास्थ्य बीमा प्रीमियम जैसे अन्य लाभ शामिल हैं।",
+                    "पिछले महीने की तुलना में मेरा वेतन अलग क्यों है?": "आपका वेतन महीने में अलग-अलग कार्य दिवसों, ओवरटाइम वेतन, बिना वेतन के छुट्टी के लिए कटौती, या एक नए बोनस या भत्ते जैसे विभिन्न कारणों से अलग हो सकता है। घटकों के विस्तृत विवरण के लिए अपनी वेतन पर्ची की जांच करें।",
+                    "कंपनी की घर से काम करने की नीति क्या है?": "घर से काम करने (WFH) की नीतियां भिन्न होती हैं। वे प्रति माह एक निश्चित संख्या में WFH दिनों की अनुमति दे सकते हैं, एक हाइब्रिड मॉडल पर आधारित हो सकते हैं, या प्रबंधक के विवेक पर हो सकते हैं। पूरी नीति कर्मचारी पुस्तिका में उल्लिखित है।",
+                    "कार्यालय का समय क्या है?": "कार्यालय का समय आमतौर पर आपके प्रस्ताव पत्र या कर्मचारी पुस्तिका में निर्दिष्ट होता है। कई कंपनियां कोर घंटों के साथ लचीले समय की पेशकश करती हैं, जबकि अन्य का एक निश्चित कार्यक्रम होता है (उदाहरण के लिए, सुबह 9 बजे से शाम 6 बजे तक)।",
+                    "ड्रेस कोड क्या है?": "अधिकांश कंपनियां एक व्यावसायिक आकस्मिक ड्रेस कोड का पालन करती हैं। इसका मतलब है कि कोई औपचारिक सूट नहीं है, लेकिन शॉर्ट्स या चप्पल जैसे बहुत आकस्मिक पहनने भी नहीं हैं। विशिष्ट नियम कर्मचारी पुस्तिका में हैं।",
+                    "ओवरटाइम की गणना कैसे की जाती है?": "ओवरटाइम की गणना आपके मानक कार्य घंटों से परे आपके द्वारा काम किए गए घंटों की संख्या के आधार पर की जाती है। गणना दर और क्या यह सशुल्क है या समय के साथ मुआवजा दिया जाता है, यह आपकी कंपनी की नीति और स्थानीय श्रम कानूनों पर निर्भर करता है।",
+                    "यदि मैं इस्तीफा दूं तो नोटिस अवधि क्या है?": "नोटिस अवधि वह समय है जब आपको अपना इस्तीफा जमा करने के बाद काम करना होगा। यह आपके प्रस्ताव पत्र या रोजगार अनुबंध में कहा गया है और आमतौर पर 30, 60 या 90 दिन होता है।",
+                    "क्या कंपनी स्वास्थ्य बीमा प्रदान करती है?": "अधिकांश कंपनियां सभी पूर्णकालिक कर्मचारियों के लिए एक समूह स्वास्थ्य बीमा योजना प्रदान करती हैं। आप एचआर पोर्टल पर किसी भी सह-भुगतान या कटौती सहित कवरेज का विवरण पा सकते हैं।",
+                    "आधिकारिक यात्रा प्रतिपूर्ति नीति क्या है?": "यात्रा प्रतिपूर्ति नीति में यह बताया गया है कि आधिकारिक यात्रा के दौरान कौन से खर्चों को कवर किया जाता है (उदाहरण के लिए, उड़ानें, आवास, भोजन) और प्रतिपूर्ति के लिए व्यय रिपोर्ट जमा करने की प्रक्रिया।",
+                    "देर से आने की नीति क्या है?": "अधिकांश कंपनियां उपस्थिति को ट्रैक करती हैं और देर से आने पर एक नीति होती है। बार-बार देर से आने से आपके प्रदर्शन मूल्यांकन पर असर पड़ सकता है या अनुशासनात्मक कार्रवाई हो सकती है।",
+                    "मैं खर्चों का दावा कैसे करूं?": "खर्चों का दावा करने के लिए (उदाहरण के लिए, यात्रा, ग्राहक रात्रिभोज), आपको नामित कंपनी प्रणाली के माध्यम से एक व्यय रिपोर्ट जमा करनी होगी। आपको रसीदें अपलोड करनी होंगी और व्यय के लिए एक कारण प्रदान करना होगा।",
+                    "नए कर्मचारियों के लिए परिवीक्षा अवधि क्या है?": "परिवीक्षा अवधि नए कर्मचारियों के लिए भूमिका के लिए उनके फिट का आकलन करने के लिए एक परीक्षण अवधि है। यह आमतौर पर तीन से छह महीने तक रहता है, जिसके दौरान आपके प्रदर्शन की बारीकी से निगरानी की जाती है।",
+                    "क्या कंपनी स्वास्थ्य/जीवन बीमा प्रदान करती है?": "हाँ, कंपनी सभी पात्र कर्मचारियों के लिए एक लाभ के रूप में स्वास्थ्य और जीवन बीमा दोनों प्रदान करती है। आप एचआर पोर्टल पर या एचआर से संपर्क करके अपने कवरेज का पूरा विवरण पा सकते हैं।",
+                    "मैं अपने परिवार के सदस्यों को बीमा कवरेज में कैसे जोड़ूं?": "अपने बीमा में परिवार के सदस्यों (पति/पत्नी, बच्चे, माता-पिता) को जोड़ने के लिए, आपको नामांकन अवधि के दौरान एचआर पोर्टल पर एक फ़ॉर्म भरना होगा। आपको उनके कवरेज के लिए एक अतिरिक्त प्रीमियम का भुगतान करना पड़ सकता है।",
+                    "कौन से कल्याण कार्यक्रम उपलब्ध हैं?": "कल्याण कार्यक्रमों में जिम सदस्यता, मानसिक स्वास्थ्य परामर्श, या फिटनेस चुनौतियां शामिल हो सकती हैं। आप उपलब्ध कार्यक्रमों के लिए एचआर पोर्टल या कंपनी की घोषणाओं की जांच कर सकते हैं।",
+                    "क्या कोई सीखने और विकास भत्ते हैं?": "कई कंपनियां कर्मचारियों को पेशेवर विकास के लिए उपयोग करने के लिए एक बजट प्रदान करती हैं, जैसे कि ऑनलाइन पाठ्यक्रम या प्रमाणन। विवरण के लिए अपने प्रबंधक या एचआर टीम से संपर्क करें।",
+                    "क्या कंपनी भोजन वाउचर प्रदान करती है?": "कुछ कंपनियां भोजन वाउचर प्रदान करती हैं या रियायती कैफेटेरिया होते हैं। आप विवरण के लिए अपने प्रस्ताव पत्र या एचआर पोर्टल की जांच कर सकते हैं।",
+                    "क्या कर्मचारी छूट या टाई-अप हैं?": "कंपनियों के पास अक्सर उत्पादों या सेवाओं पर कर्मचारी छूट के लिए विभिन्न विक्रेताओं के साथ टाई-अप होते हैं। इन साझेदारियों की सूची के लिए एचआर पोर्टल या कंपनी इंट्रानेट की जांच करें।",
+                    "मैं यात्रा भत्ता का दावा कैसे कर सकता हूँ?": "आप कंपनी की नामित प्रणाली के माध्यम से एक व्यय रिपोर्ट जमा करके अपने यात्रा भत्ते का दावा कर सकते हैं। आपको यात्रा का विवरण प्रदान करना होगा और रसीदें शामिल करनी होंगी।",
+                    "क्या कंपनी लचीले काम के घंटे प्रदान करती है?": "कई कंपनियां लचीले काम के घंटे प्रदान करती हैं, जिससे कर्मचारियों को एक निर्दिष्ट समय सीमा के भीतर अपने कार्यदिवस को शुरू करने और समाप्त करने की अनुमति मिलती है। आपका प्रबंधक अधिक विवरण प्रदान कर सकता है।",
+                    "इस महीने कौन सी कर्मचारी जुड़ाव गतिविधियां नियोजित हैं?": "कर्मचारी जुड़ाव गतिविधियों को आमतौर पर कंपनी इंट्रानेट पर, समूह ईमेल में, या एक समर्पित एचआर प्लेटफॉर्म पर घोषित किया जाता है। आगामी घटनाओं की जानकारी के लिए इन चैनलों की जांच करें।",
+                    "मैं कर्मचारी सहायता कार्यक्रम (ईएपी) तक कैसे पहुंचूं?": "कर्मचारी सहायता कार्यक्रम (ईएपी) कर्मचारियों और उनके परिवारों के लिए व्यक्तिगत और काम से संबंधित मुद्दों में मदद करने के लिए एक गोपनीय सेवा है। आप एचआर विभाग द्वारा प्रदान की गई संपर्क जानकारी के माध्यम से इसे एक्सेस कर सकते हैं।",
+                    "मैं प्रशिक्षण कार्यक्रमों के लिए कैसे पंजीकरण करूं?": "आप कंपनी के लर्निंग मैनेजमेंट सिस्टम (LMS) पर प्रशिक्षण कार्यक्रमों के लिए पंजीकरण कर सकते हैं। LMS आपको विभिन्न पाठ्यक्रमों और कार्यशालाओं में ब्राउज़ करने और नामांकित करने की अनुमति देता है।",
+                    "मुझे कौन से अनिवार्य पाठ्यक्रम पूरे करने होंगे?": "डेटा गोपनीयता, साइबर सुरक्षा, या कार्यस्थल उत्पीड़न जैसे अनिवार्य पाठ्यक्रम आमतौर पर आपके शामिल होने पर आपको सौंपे जाते हैं। आपको उनके पूरा होने के लिए समय सीमा के साथ सूचनाएं या ईमेल प्राप्त होंगे।",
+                    "क्या मैं किसी विशिष्ट कौशल में प्रशिक्षण का अनुरोध कर सकता हूँ?": "हाँ, आप अपने प्रबंधक से बात करके एक विशिष्ट कौशल के लिए प्रशिक्षण का अनुरोध कर सकते हैं। यदि यह आपके कैरियर पथ और टीम के लक्ष्यों के साथ संरेखित होता है, तो वे इसे अनुमोदित कर सकते हैं।",
+                    "मैं लर्निंग मैनेजमेंट सिस्टम (एलएमएस) तक कैसे पहुंचूं?": "आप कंपनी इंट्रानेट या एचआर विभाग द्वारा प्रदान किए गए एक सीधे लिंक के माध्यम से एलएमएस तक पहुंच सकते हैं। आप आमतौर पर अपने कंपनी क्रेडेंशियल्स के साथ लॉग इन करेंगे।",
+                    "क्या कंपनी द्वारा प्रमाणपत्र प्रायोजित हैं?": "कुछ प्रमाणपत्र कंपनी द्वारा प्रायोजित होते हैं, खासकर यदि वे आपकी भूमिका के लिए प्रासंगिक हैं। आपको अपने प्रबंधक के साथ इस पर चर्चा करनी चाहिए, जो तब विभाग प्रमुख या एचआर से अनुमोदन प्राप्त कर सकते हैं।",
+                    "मुझे एक संरक्षक कैसे सौंपा जाए?": "कई कंपनियों में औपचारिक मेंटरशिप कार्यक्रम होते हैं। आप या तो एचआर विभाग के माध्यम से एक के लिए साइन अप कर सकते हैं या अपने प्रबंधक से अपने क्षेत्र में एक वरिष्ठ कर्मचारी के साथ आपको जोड़ने के लिए कह सकते हैं।",
+                    "कौन से कैरियर विकास कार्यक्रम उपलब्ध हैं?": "कैरियर विकास कार्यक्रमों में कार्यशालाएं, नेतृत्व प्रशिक्षण, और क्रॉस-फ़ंक्शनल परियोजनाएं शामिल हो सकती हैं। विवरण आमतौर पर कंपनी इंट्रानेट पर या एचआर घोषणाओं के माध्यम से उपलब्ध होता है।",
+                    "मैं अपनी प्रशिक्षण प्रगति को कैसे ट्रैक करूं?": "आपकी प्रशिक्षण प्रगति को स्वचालित रूप से एलएमएस पर ट्रैक किया जाता है। आप उन पाठ्यक्रमों को देखने के लिए लॉग इन कर सकते हैं जिन्हें आपने पूरा कर लिया है, आपके स्कोर, और कोई भी लंबित पाठ्यक्रम।",
+                    "क्या मैं बाहरी कार्यशालाओं/सेमिनारों में भाग ले सकता हूँ?": "आप बाहरी कार्यशालाओं या सेमिनारों में भाग ले सकते हैं, लेकिन आपको पहले से अपने प्रबंधक और एचआर से अनुमोदन प्राप्त करना होगा। यदि यह आपके काम के लिए प्रासंगिक है तो कंपनी लागत को कवर कर सकती है।",
+                    "मेरी भूमिका में कौन से विकास के अवसर मौजूद हैं?": "आपको विकास के अवसरों पर चर्चा करने के लिए अपने प्रबंधक के साथ एक कैरियर वार्तालाप करना चाहिए। वे आपको एक कैरियर पथ, संभावित पदोन्नति, या उन कौशलों की पहचान करने में मदद कर सकते हैं जिन्हें आपको विकसित करने की आवश्यकता है।",
+                    "अगला मूल्यांकन चक्र कब है?": "मूल्यांकन चक्र आमतौर पर सालाना होता है। आपको एचआर से एक ईमेल प्राप्त होगा जो चक्र की शुरुआत की घोषणा करेगा, जिसमें एक समयरेखा और निर्देश शामिल होंगे।",
+                    "प्रदर्शन का मूल्यांकन कैसे किया जाता है?": "प्रदर्शन का मूल्यांकन आपके लक्ष्यों, आपके प्रबंधक और साथियों से प्रतिक्रिया, और टीम और कंपनी के उद्देश्यों में आपके योगदान के आधार पर किया जाता है।",
+                    "मेरे प्रदर्शन की समीक्षा कौन करता है?": "आपका तत्काल प्रबंधक आपके प्रदर्शन की समीक्षा करता है। वे आपके साथियों, अन्य प्रबंधकों जिनके साथ आपने काम किया है, और सीधे रिपोर्ट से प्रतिक्रिया भी इकट्ठा कर सकते हैं।",
+                    "क्या होता है यदि मेरी प्रदर्शन रेटिंग कम है?": "यदि आपकी प्रदर्शन रेटिंग कम है, तो आपका प्रबंधक आपके साथ एक प्रदर्शन सुधार योजना (PIP) बनाने के लिए काम करेगा। PIP में विशिष्ट लक्ष्यों और सुधार के लिए एक समयरेखा का वर्णन किया जाएगा।",
+                    "मैं अपने मूल्यांकन के खिलाफ कैसे अपील करूं?": "यदि आप अपनी मूल्यांकन रेटिंग से असहमत हैं, तो आप एचआर विभाग को एक औपचारिक अपील जमा कर सकते हैं। वे आपके प्रबंधक और अन्य प्रासंगिक हितधारकों के साथ आपके मामले की समीक्षा करेंगे।",
+                    "क्या पदोन्नति मूल्यांकन रेटिंग से जुड़ी हैं?": "हाँ, पदोन्नति सीधे आपके मूल्यांकन रेटिंग और समग्र प्रदर्शन से जुड़ी हैं। लगातार उच्च रेटिंग और एक बड़ी भूमिका के लिए एक प्रदर्शित तत्परता पदोन्नति के लिए पूर्वापेक्षाएँ हैं।",
+                    "मैं अगली समीक्षा के लिए लक्ष्य कैसे निर्धारित करूं?": "आपको अपने प्रबंधक के सहयोग से लक्ष्य निर्धारित करने चाहिए। लक्ष्य विशिष्ट, मापने योग्य, प्राप्त करने योग्य, प्रासंगिक और समय-बद्ध (SMART) होने चाहिए।",
+                    "मेरे प्रबंधक से प्रतिक्रिया के लिए प्रक्रिया क्या है?": "आपको चल रहे प्रतिक्रिया के लिए अपने प्रबंधक के साथ नियमित एक-से-एक बैठकें होंगी। औपचारिक प्रतिक्रिया भी प्रदर्शन मूल्यांकन चक्र के दौरान प्रदान की जाती है।",
+                    "क्या बोनस प्रदर्शन रेटिंग से जुड़े हैं?": "हाँ, बोनस आमतौर पर आपकी प्रदर्शन रेटिंग और कंपनी के समग्र वित्तीय प्रदर्शन से जुड़े होते हैं। उच्च रेटिंग के परिणामस्वरूप एक बड़ा बोनस हो सकता है।",
+                    "मैं अपने प्रदर्शन स्कोर को कैसे सुधार सकता हूँ?": "आप लगातार अपने लक्ष्यों को पूरा करके या उससे अधिक करके, अपने प्रबंधक से प्रतिक्रिया मांगकर, और नए जिम्मेदारियों को सक्रिय रूप से लेकर अपने प्रदर्शन स्कोर को सुधार सकते हैं।",
+                    "शामिल होने पर मुझे कौन से दस्तावेज जमा करने होंगे?": "आपको अपने शैक्षिक प्रमाणपत्र, पिछले रोजगार पत्र, आपके आधार कार्ड और पैन कार्ड की एक प्रति, और एक पासपोर्ट आकार की तस्वीर सहित दस्तावेजों का एक सेट जमा करना होगा।",
+                    "मुझे अपना कर्मचारी आईडी कार्ड कैसे मिलेगा?": "आपका कर्मचारी आईडी कार्ड आपके ऑनबोर्डिंग प्रक्रिया के दौरान एचआर विभाग या प्रशासन टीम द्वारा जारी किया जाएगा।",
+                    "ऑनबोर्डिंग प्रक्रिया क्या है?": "ऑनबोर्डिंग प्रक्रिया में आपको कंपनी संस्कृति, नीतियों और अपनी भूमिका को समझने में मदद करने के लिए ओरिएंटेशन सत्रों की एक श्रृंखला शामिल है। आप आवश्यक कागजी कार्रवाई को भी पूरा करेंगे और कंपनी प्रणालियों पर स्थापित हो जाएंगे।",
+                    "मैं अपने पद से इस्तीफा कैसे दूं?": "इस्तीफा देने के लिए, आपको एचआर विभाग को एक प्रति के साथ अपने प्रबंधक को एक औपचारिक त्याग पत्र जमा करना चाहिए। पत्र में आपके अंतिम कार्य दिवस का स्पष्ट रूप से उल्लेख होना चाहिए।",
+                    "नोटिस अवधि नीति क्या है?": "नोटिस अवधि वह समय है जिसे आपको इस्तीफा देने के बाद सेवा करनी होगी, जैसा कि आपके रोजगार अनुबंध में उल्लिखित है। यह कंपनी को एक प्रतिस्थापन खोजने के लिए समय देता है और एक चिकनी संक्रमण सुनिश्चित करता है।",
+                    "क्या मुझे पूरी नोटिस अवधि की सेवा करनी होगी?": "हाँ, आपसे अपने अनुबंध के अनुसार अपनी पूरी नोटिस अवधि की सेवा करने की उम्मीद है। यदि आप असमर्थ हैं, तो कंपनी अप्रयुक्त अवधि के लिए आपके वेतन में कटौती कर सकती है।",
+                    "मुझे अपना अनुभव प्रमाणपत्र कैसे मिलेगा?": "आपका अनुभव प्रमाणपत्र आपके रोजगार के अंतिम दिन के बाद आपकी पूर्ण और अंतिम निपटान के हिस्से के रूप में आपको प्रदान किया जाएगा।",
+                    "मुझे अपना पूर्ण और अंतिम निपटान कब मिलेगा?": "आपका पूर्ण और अंतिम निपटान, जिसमें आपके अंतिम महीने का वेतन, कोई भी लंबित बोनस, और एक पीएफ या ग्रेच्युटी भुगतान शामिल है, आपके अंतिम कार्य दिवस के बाद एक निश्चित संख्या में दिनों के बाद, कंपनी की नीति के अनुसार संसाधित किया जाएगा।",
+                    "निकास साक्षात्कार प्रक्रिया क्या है?": "एक निकास साक्षात्कार एचआर विभाग के साथ एक बैठक है जहां आप कंपनी के साथ अपने अनुभव पर प्रतिक्रिया प्रदान कर सकते हैं। यह कंपनी के लिए यह समझने का एक तरीका है कि कर्मचारी क्यों छोड़ रहे हैं और सुधार करने के लिए।",
+                    "क्या नोटिस अवधि को माफ किया जा सकता है?": "नोटिस अवधि को माफ करना दुर्लभ है और कंपनी के विवेक पर है। यदि एक आपसी समझौता या विशेष परिस्थितियों में होता है तो ऐसा हो सकता है।",
+                    "मैं अपने कंपनी ईमेल पासवर्ड को कैसे रीसेट करूं?": "आप स्व-सेवा पासवर्ड रीसेट टूल का उपयोग करके अपने कंपनी ईमेल पासवर्ड को रीसेट कर सकते हैं। यदि आप इसे एक्सेस नहीं कर सकते हैं, तो आप सहायता के लिए आईटी हेल्पडेस्क से संपर्क कर सकते हैं।",
+                    "यदि मेरा सिस्टम काम नहीं कर रहा है तो मैं किससे संपर्क करूं?": "यदि आपका सिस्टम काम नहीं कर रहा है, तो आपको कंपनी के हेल्पडेस्क पोर्टल के माध्यम से एक आईटी समर्थन टिकट उठाना चाहिए या सीधे आईटी समर्थन टीम को कॉल करना चाहिए।",
+                    "मैं एचआर पोर्टल तक कैसे पहुंचूं?": "आप कंपनी इंट्रानेट या एक सीधे लिंक के माध्यम से एचआर पोर्टल तक पहुंच सकते हैं। आपको लॉग इन करने के लिए अपने कर्मचारी क्रेडेंशियल्स की आवश्यकता होगी।",
+                    "मैं अपना उपस्थिति लॉगिन भूल गया हूँ, मुझे क्या करना चाहिए?": "यदि आप अपना उपस्थिति लॉगिन भूल गए हैं, तो आपको एचआर या प्रशासन टीम से संपर्क करना चाहिए। वे आपको अपने क्रेडेंशियल्स को रीसेट करने में मदद कर सकते हैं।",
+                    "क्या मैं कंपनी प्रणालियों को दूरस्थ रूप से एक्सेस कर सकता हूँ?": "हाँ, आप एक वीपीएन (वर्चुअल प्राइवेट नेटवर्क) और अपने कंपनी क्रेडेंशियल्स का उपयोग करके कंपनी प्रणालियों को दूरस्थ रूप से एक्सेस कर सकते हैं। आईटी टीम आपको इसे स्थापित करने में मदद कर सकती है।",
+                    "मैं एक आईटी समर्थन टिकट कैसे उठाऊं?": "एक आईटी समर्थन टिकट उठाने के लिए, कंपनी के आईटी हेल्पडेस्क पोर्टल में लॉग इन करें। अपनी समस्या और अपनी संपर्क जानकारी के साथ फ़ॉर्म भरें।",
+                    "मैं कुछ फ़ाइलों तक पहुंचने में असमर्थ क्यों हूँ?": "कुछ फ़ाइलों तक आपकी पहुंच सुरक्षा और गोपनीयता कारणों से आपकी भूमिका या विभाग के आधार पर प्रतिबंधित हो सकती है। यदि आप मानते हैं कि आपके पास पहुंच होनी चाहिए, तो फ़ाइल मालिक या आईटी समर्थन से संपर्क करें।",
+                    "मैं अपनी आधिकारिक ईमेल हस्ताक्षर को कैसे अपडेट करूं?": "आप अपने ईमेल क्लाइंट की सेटिंग्स में अपने आधिकारिक ईमेल हस्ताक्षर को अपडेट कर सकते हैं। सही प्रारूप के लिए कंपनी के दिशानिर्देशों का पालन करें, जो इंट्रानेट पर पाए जा सकते हैं।",
+                    "मैं वीपीएन एक्सेस कैसे सेट करूं?": "आईटी विभाग आपको वीपीएन एक्सेस स्थापित करने के लिए आवश्यक सॉफ्टवेयर और निर्देश प्रदान करेगा। सेटअप का अनुरोध करने के लिए उनसे संपर्क करें।",
+                    "मुझे एक नया लैपटॉप या प्रतिस्थापन डिवाइस कैसे मिलेगा?": "आप अपने प्रबंधक या आईटी विभाग के साथ एक अनुरोध उठाकर एक नया लैपटॉप या प्रतिस्थापन डिवाइस प्राप्त कर सकते हैं। वे आपकी जरूरतों का आकलन करेंगे और अनुरोध को संसाधित करेंगे।",
+                    "मैं शिकायत कैसे उठा सकता हूँ?": "आप अपने प्रबंधक, अपने एचआर बिजनेस पार्टनर से बात करके, या कंपनी के गोपनीय शिकायत निवारण पोर्टल के माध्यम से एक औपचारिक शिकायत जमा करके एक शिकायत उठा सकते हैं।",
+                    "यदि मुझे कार्यस्थल पर उत्पीड़न का सामना करना पड़ता है तो मुझे किससे बात करनी चाहिए?": "यदि आपको कार्यस्थल पर उत्पीड़न का सामना करना पड़ता है, तो आपको तुरंत एचआर विभाग या आंतरिक शिकायत समिति (आईसीसी) के एक सदस्य से संपर्क करना चाहिए, जो ऐसे मुद्दों को संभालने के लिए एक समर्पित निकाय है।",
+                    "कार्यस्थल पर दुराचार पर कंपनी की नीति क्या है?": "कार्यस्थल पर दुराचार पर कंपनी की नीति कर्मचारी पुस्तिका में उल्लिखित है। इसमें आमतौर पर उत्पीड़न, भेदभाव, और अनैतिक व्यवहार के अन्य रूपों के खिलाफ सख्त दिशानिर्देश शामिल हैं।",
+                    "मैं अनैतिक व्यवहार की रिपोर्ट कैसे करूं?": "आप अपने प्रबंधक, एचआर विभाग, या कंपनी के एथिक्स हॉटलाइन या एक नामित अनाम रिपोर्टिंग प्रणाली के माध्यम से अनैतिक व्यवहार की रिपोर्ट कर सकते हैं।",
+                    "मैं संघर्ष समाधान के लिए किससे संपर्क करूं?": "संघर्ष समाधान के लिए, आपको पहले दूसरे व्यक्ति के साथ समस्या को हल करने का प्रयास करना चाहिए। यदि वह विफल हो जाता है, तो आप मध्यस्थता करने के लिए अपने प्रबंधक या एचआर विभाग से संपर्क कर सकते हैं।",
+                    "क्या कोई अनाम शिकायत प्रणाली है?": "हाँ, कई कंपनियों में एक अनाम शिकायत प्रणाली या एक शिकायत पोर्टल होता है ताकि यह सुनिश्चित हो सके कि कर्मचारी प्रतिशोध के डर के बिना मुद्दों की रिपोर्ट कर सकते हैं।",
+                    "मैं अपनी टीम के लिए एचआर बिजनेस पार्टनर से कैसे संपर्क करूं?": "आप कंपनी के इंट्रानेट पर या अपने प्रबंधक या एक सहकर्मी से पूछकर अपने एचआर बिजनेस पार्टनर की संपर्क जानकारी पा सकते हैं।",
+                    "मानसिक स्वास्थ्य के लिए क्या सहायता उपलब्ध है?": "कंपनियां अक्सर कर्मचारी सहायता कार्यक्रम (ईएपी) के माध्यम से या मानसिक स्वास्थ्य सेवा प्रदाताओं के साथ साझेदारी करके मानसिक स्वास्थ्य के लिए सहायता प्रदान करती हैं।",
+                    "मैं कार्यस्थल पर धमकाने की रिपोर्ट कैसे करूं?": "आप अपने प्रबंधक या एचआर विभाग को धमकाने की रिपोर्ट कर सकते हैं। सभी रिपोर्टों को गंभीरता से लिया जाता है और उचित अधिकारियों द्वारा जांच की जाती है।",
+                    "अनुशासनात्मक कार्रवाई के लिए प्रक्रिया क्या है?": "अनुशासनात्मक कार्रवाई के लिए प्रक्रिया में एक औपचारिक जांच, एक कारण बताओ नोटिस, और एक सुनवाई शामिल है। अंतिम निर्णय जांच के निष्कर्षों पर आधारित होता है।",
+                    "मैं अपने व्यक्तिगत विवरण (पता, फोन, आपातकालीन संपर्क) को कैसे अपडेट करूं?": "आप एचआर पोर्टल में लॉग इन करके और अपनी प्रोफ़ाइल पर नेविगेट करके अपने व्यक्तिगत विवरण को अपडेट कर सकते हैं। यह सुनिश्चित करना महत्वपूर्ण है कि आपके रिकॉर्ड हमेशा वर्तमान हों।",
+                    "मैं कर्मचारी पुस्तिका कहाँ पा सकता हूँ?": "कर्मचारी पुस्तिका कंपनी इंट्रानेट या एचआर पोर्टल पर उपलब्ध है। इसमें कंपनी की नीतियों, लाभों और आचार संहिता के बारे में सभी आवश्यक जानकारी शामिल है।",
+                    "मैं आंतरिक नौकरी पदों के लिए कैसे आवेदन करूं?": "आंतरिक नौकरी पद आमतौर पर कंपनी इंट्रानेट या एक समर्पित कैरियर पोर्टल पर सूचीबद्ध होते हैं। आप सीधे उस प्रणाली के माध्यम से आवेदन कर सकते हैं।",
+                    "मैं छुट्टी की सूची कहाँ देख सकता हूँ?": "आप आधिकारिक कंपनी छुट्टी की सूची इंट्रानेट, एचआर पोर्टल, या कर्मचारी पुस्तिका में पा सकते हैं।",
+                    "एचआर प्रश्नों के लिए मैं किससे संपर्क करूं?": "अधिकांश एचआर प्रश्नों के लिए, आप अपने एचआर बिजनेस पार्टनर या सामान्य एचआर हेल्पडेस्क से संपर्क कर सकते हैं।",
+                    "मैं मीटिंग रूम या कार्यालय सुविधाओं को कैसे बुक करूं?": "मीटिंग रूम को एक समर्पित बुकिंग प्रणाली या आउटलुक जैसे एक साझा कैलेंडर के माध्यम से बुक किया जा सकता है।",
+                    "कौन सी छुट्टियों को सार्वजनिक छुट्टियों माना जाता है?": "कंपनी स्थानीय सरकार की सूची के अनुसार सार्वजनिक छुट्टियों का पालन करती है। यह इंट्रानेट पर उपलब्ध है।",
+                    "मैं वीजा/बैंक उद्देश्यों के लिए एक पत्र कैसे प्राप्त करूं?": "आप एक औपचारिक अनुरोध जमा करके एचआर विभाग से वीजा या बैंक उद्देश्यों के लिए एक पत्र का अनुरोध कर सकते हैं।",
+                    "मैं कंपनी की घोषणाएं कहाँ पा सकता हूँ?": "कंपनी की घोषणाएं आमतौर पर ईमेल, कंपनी इंट्रानेट पर, या सभी-हाथों की बैठकों के दौरान की जाती हैं।",
+                    "मुझे एचआर संपर्क विवरण कैसे मिलेगा?": "आप कंपनी के इंट्रानेट पर 'संपर्क' या 'एचआर' अनुभाग के तहत एचआर विभाग के संपर्क विवरण पा सकते हैं।"
+                },
+                questions: {
+                    "How many paid leaves do I have left this year?": "इस साल मेरी कितनी सशुल्क छुट्टियाँ बची हैं?",
+                    "What is the process to apply for leave?": "छुट्टी के लिए आवेदन करने की प्रक्रिया क्या है?",
+                    "Can I carry forward unused leaves?": "क्या मैं अप्रयुक्त पत्तियों को आगे ले जा सकता हूँ?",
+                    "What is the maximum number of sick leaves allowed?": "अधिकतम कितनी बीमार पत्तियों की अनुमति है?",
+                    "Can I apply for half-day leave?": "क्या मैं आधे दिन की छुट्टी के लिए आवेदन कर सकता हूँ?",
+                    "How do I check my leave balance?": "मैं अपनी छुट्टी का शेष कैसे देखूं?",
+                    "Who needs to approve my leave request?": "मेरे छुट्टी अनुरोध को कौन अनुमोदित करता है?",
+                    "What happens if I take more leaves than allotted?": "क्या होता है यदि मैं आवंटित पत्तियों से अधिक लेता हूँ?",
+                    "How do I apply for maternity/paternity leave?": "मैं मातृत्व/पितृत्व अवकाश के लिए कैसे आवेदन करूं?",
+                    "Can I cancel or reschedule my leave once applied?": "क्या मैं एक बार आवेदन करने के बाद अपनी छुट्टी को रद्द या पुनर्निर्धारित कर सकता हूँ?",
+                    "When will my salary be credited this month?": "इस महीने मेरा वेतन कब जमा होगा?",
+                    "How can I download my salary slip?": "मैं अपनी वेतन पर्ची कैसे डाउनलोड कर सकता हूँ?",
+                    "What deductions are shown in my payslip?": "मेरी वेतन पर्ची में कौन सी कटौतियाँ दिखाई देती हैं?",
+                    "How is my tax (TDS) calculated?": "मेरे कर (टीडीएस) की गणना कैसे की जाती है?",
+                    "Who do I contact if my salary is delayed?": "यदि मेरा वेतन विलंबित हो जाए तो मैं किससे संपर्क करूं?",
+                    "How do I update my bank account details?": "मैं अपने बैंक खाते का विवरण कैसे अपडेट करूं?",
+                    "Can I get an advance on my salary?": "क्या मुझे अपने वेतन पर अग्रिम मिल सकता है?",
+                    "Where can I see my bonus details?": "मैं अपने बोनस का विवरण कहाँ देख सकता हूँ?",
+                    "What are the components of my CTC?": "मेरे सीटीसी के घटक क्या हैं?",
+                    "Why is my salary different from last month?": "पिछले महीने की तुलना में मेरा वेतन अलग क्यों है?",
+                    "What is the company’s work-from-home policy?": "कंपनी की घर से काम करने की नीति क्या है?",
+                    "What are the office timings?": "कार्यालय का समय क्या है?",
+                    "What is the dress code?": "ड्रेस कोड क्या है?",
+                    "How is overtime calculated?": "ओवरटाइम की गणना कैसे की जाती है?",
+                    "What is the notice period if I resign?": "यदि मैं इस्तीफा दूं तो नोटिस अवधि क्या है?",
+                    "Does the company provide health insurance?": "क्या कंपनी स्वास्थ्य बीमा प्रदान करती है?",
+                    "What is the official travel reimbursement policy?": "आधिकारिक यात्रा प्रतिपूर्ति नीति क्या है?",
+                    "What is the policy for late arrivals?": "देर से आने की नीति क्या है?",
+                    "How do I claim expenses?": "मैं खर्चों का दावा कैसे करूं?",
+                    "What is the probation period for new employees?": "नए कर्मचारियों के लिए परिवीक्षा अवधि क्या है?",
+                    "Does the company provide health/life insurance?": "क्या कंपनी स्वास्थ्य/जीवन बीमा प्रदान करती है?",
+                    "How do I add my family members to insurance coverage?": "मैं अपने परिवार के सदस्यों को बीमा कवरेज में कैसे जोड़ूं?",
+                    "What wellness programs are available?": "कौन से कल्याण कार्यक्रम उपलब्ध हैं?",
+                    "Are there any learning & development allowances?": "क्या कोई सीखने और विकास भत्ते हैं?",
+                    "Does the company provide meal vouchers?": "क्या कंपनी भोजन वाउचर प्रदान करती है?",
+                    "Are there employee discounts or tie-ups?": "क्या कर्मचारी छूट या टाई-अप हैं?",
+                    "How can I claim travel allowance?": "मैं यात्रा भत्ता का दावा कैसे कर सकता हूँ?",
+                    "Does the company provide flexible work hours?": "क्या कंपनी लचीले काम के घंटे प्रदान करती है?",
+                    "What employee engagement activities are planned this month?": "इस महीने कौन सी कर्मचारी जुड़ाव गतिविधियां नियोजित हैं?",
+                    "How do I access the Employee Assistance Program (EAP)?": "मैं कर्मचारी सहायता कार्यक्रम (ईएपी) तक कैसे पहुंचूं?",
+                    "How do I register for training programs?": "मैं प्रशिक्षण कार्यक्रमों के लिए कैसे पंजीकरण करूं?",
+                    "What are the mandatory courses I must complete?": "मुझे कौन से अनिवार्य पाठ्यक्रम पूरे करने होंगे?",
+                    "Can I request training in a specific skill?": "क्या मैं किसी विशिष्ट कौशल में प्रशिक्षण का अनुरोध कर सकता हूँ?",
+                    "How do I access the learning management system (LMS)?": "मैं लर्निंग मैनेजमेंट सिस्टम (एलएमएस) तक कैसे पहुंचूं?",
+                    "Are certifications sponsored by the company?": "क्या कंपनी द्वारा प्रमाणपत्र प्रायोजित हैं?",
+                    "How do I get a mentor assigned?": "मुझे एक संरक्षक कैसे सौंपा जाए?",
+                    "What career development programs are available?": "कौन से कैरियर विकास कार्यक्रम उपलब्ध हैं?",
+                    "How do I track my training progress?": "मैं अपनी प्रशिक्षण प्रगति को कैसे ट्रैक करूं?",
+                    "Can I attend external workshops/seminars?": "क्या मैं बाहरी कार्यशालाओं/सेमिनारों में भाग ले सकता हूँ?",
+                    "What growth opportunities exist in my role?": "मेरी भूमिका में कौन से विकास के अवसर मौजूद हैं?",
+                    "When is the next appraisal cycle?": "अगला मूल्यांकन चक्र कब है?",
+                    "How is performance evaluated?": "प्रदर्शन का मूल्यांकन कैसे किया जाता है?",
+                    "Who reviews my performance?": "मेरे प्रदर्शन की समीक्षा कौन करता है?",
+                    "What happens if my performance rating is low?": "क्या होता है यदि मेरी प्रदर्शन रेटिंग कम है?",
+                    "How do I appeal against my appraisal?": "मैं अपने मूल्यांकन के खिलाफ कैसे अपील करूं?",
+                    "Are promotions linked to appraisal ratings?": "क्या पदोन्नति मूल्यांकन रेटिंग से जुड़ी हैं?",
+                    "How do I set goals for the next review?": "मैं अगली समीक्षा के लिए लक्ष्य कैसे निर्धारित करूं?",
+                    "What is the process for feedback from my manager?": "मेरे प्रबंधक से प्रतिक्रिया के लिए प्रक्रिया क्या है?",
+                    "Are bonuses linked to performance ratings?": "क्या बोनस प्रदर्शन रेटिंग से जुड़े हैं?",
+                    "How can I improve my performance score?": "मैं अपने प्रदर्शन स्कोर को कैसे सुधार सकता हूँ?",
+                    "What documents do I need to submit on joining?": "शामिल होने पर मुझे कौन से दस्तावेज जमा करने होंगे?",
+                    "How do I get my employee ID card?": "मुझे अपना कर्मचारी आईडी कार्ड कैसे मिलेगा?",
+                    "What is the onboarding process?": "ऑनबोर्डिंग प्रक्रिया क्या है?",
+                    "How do I resign from my position?": "मैं अपने पद से इस्तीफा कैसे दूं?",
+                    "What is the notice period policy?": "नोटिस अवधि नीति क्या है?",
+                    "Do I need to serve full notice?": "क्या मुझे पूरी नोटिस अवधि की सेवा करनी होगी?",
+                    "How do I get my experience certificate?": "मुझे अपना अनुभव प्रमाणपत्र कैसे मिलेगा?",
+                    "When will I get my full & final settlement?": "मुझे अपना पूर्ण और अंतिम निपटान कब मिलेगा?",
+                    "What is the exit interview process?": "निकास साक्षात्कार प्रक्रिया क्या है?",
+                    "Can the notice period be waived off?": "क्या नोटिस अवधि को माफ किया जा सकता है?",
+                    "How do I reset my company email password?": "मैं अपने कंपनी ईमेल पासवर्ड को कैसे रीसेट करूं?",
+                    "Who do I contact if my system is not working?": "यदि मेरा सिस्टम काम नहीं कर रहा है तो मैं किससे संपर्क करूं?",
+                    "How do I access the HR portal?": "मैं एचआर पोर्टल तक कैसे पहुंचूं?",
+                    "I forgot my attendance login, what should i do?": "मैं अपना उपस्थिति लॉगिन भूल गया हूँ, मुझे क्या करना चाहिए?",
+                    "Can I access company systems remotely?": "क्या मैं कंपनी प्रणालियों को दूरस्थ रूप से एक्सेस कर सकता हूँ?",
+                    "How do I raise an IT support ticket?": "मैं एक आईटी समर्थन टिकट कैसे उठाऊं?",
+                    "Why am I unable to access certain files?": "मैं कुछ फ़ाइलों तक पहुंचने में असमर्थ क्यों हूँ?",
+                    "How do I update my official email signature?": "मैं अपनी आधिकारिक ईमेल हस्ताक्षर को कैसे अपडेट करूं?",
+                    "How do I set up VPN access?": "मैं वीपीएन एक्सेस कैसे सेट करूं?",
+                    "मुझे एक नया लैपटॉप या प्रतिस्थापन डिवाइस कैसे मिलेगा?": "आप अपने प्रबंधक या आईटी विभाग के साथ एक अनुरोध उठाकर एक नया लैपटॉप या प्रतिस्थापन डिवाइस प्राप्त कर सकते हैं। वे आपकी जरूरतों का आकलन करेंगे और अनुरोध को संसाधित करेंगे।",
+                    "How can I raise a grievance?": "मैं शिकायत कैसे उठा सकता हूँ?",
+                    "Who should I talk to if I face workplace harassment?": "यदि मुझे कार्यस्थल पर उत्पीड़न का सामना करना पड़ता है तो मुझे किससे बात करनी चाहिए?",
+                    "What is the company’s policy on workplace misconduct?": "कार्यस्थल पर दुराचार पर कंपनी की नीति क्या है?",
+                    "How do I report unethical behavior?": "मैं अनैतिक व्यवहार की रिपोर्ट कैसे करूं?",
+                    "Who do I approach for conflict resolution?": "मैं संघर्ष समाधान के लिए किससे संपर्क करूं?",
+                    "Is there an anonymous complaint system?": "क्या कोई अनाम शिकायत प्रणाली है?",
+                    "How do I contact the HR business partner for my team?": "मैं अपनी टीम के लिए एचआर बिजनेस पार्टनर से कैसे संपर्क करूं?",
+                    "What support is available for mental health?": "मानसिक स्वास्थ्य के लिए क्या सहायता उपलब्ध है?",
+                    "How do I report bullying in the workplace?": "मैं कार्यस्थल पर धमकाने की रिपोर्ट कैसे करूं?",
+                    "What is the process for disciplinary action?": "अनुशासनात्मक कार्रवाई के लिए प्रक्रिया क्या है?",
+                    "How do I update my personal details (address, phone, emergency contact)?": "मैं अपने व्यक्तिगत विवरण (पता, फोन, आपातकालीन संपर्क) को कैसे अपडेट करूं?",
+                    "Where can I find the employee handbook?": "मैं कर्मचारी पुस्तिका कहाँ पा सकता हूँ?",
+                    "How do I apply for internal job postings?": "मैं आंतरिक नौकरी पदों के लिए कैसे आवेदन करूं?",
+                    "Where can I check holiday lists?": "मैं छुट्टी की सूची कहाँ देख सकता हूँ?",
+                    "Who do I contact for HR queries?": "एचआर प्रश्नों के लिए मैं किससे संपर्क करूं?",
+                    "How do I book meeting rooms or office facilities?": "मैं मीटिंग रूम या कार्यालय सुविधाओं को कैसे बुक करूं?",
+                    "What holidays are considered public holidays?": "कौन सी छुट्टियों को सार्वजनिक छुट्टियों माना जाता है?",
+                    "How do I get a letter for visa/bank purposes?": "मैं वीजा/बैंक उद्देश्यों के लिए एक पत्र कैसे प्राप्त करूं?",
+                    "Where can I find company announcements?": "मैं कंपनी की घोषणाएं कहाँ पा सकता हूँ?",
+                    "How do I get HR contact details?": "मुझे एचआर संपर्क विवरण कैसे मिलेगा?"
+                }
+            }
+        };
+
+        let currentLanguage = 'en';
+        let sanitizedKnowledgeBase = {};
+
+        const chatContainer = document.getElementById('chat-container');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const categoryDropdown = document.getElementById('category-dropdown');
+        const languageDropdown = document.getElementById('language-dropdown');
+        const suggestionContainers = document.querySelectorAll('#suggestions > div');
+        const headerTitle = document.querySelector('header h1');
+        const headerSubtitle = document.querySelector('header p');
+        const categoryOptions = document.querySelectorAll('#category-dropdown option');
+        const placeholderText = document.getElementById('user-input');
+        const languageLabel = document.querySelector('header span');
+        
+        function sanitizeText(text) {
+            // Updated to handle Hindi characters
+            return text.toLowerCase().replace(/[^a-z0-9\u0900-\u097f\s]/g, '');
+        }
+
+        function buildSanitizedKnowledgeBase(lang) {
+            const kb = translations[lang].answers;
+            const sanitizedKb = {};
+            for (const key in kb) {
+                sanitizedKb[sanitizeText(key)] = kb[key];
+            }
+            return sanitizedKb;
+        }
+
+        function getResponse(userInput) {
+            const sanitizedInput = sanitizeText(userInput);
+            for (const keyword in sanitizedKnowledgeBase) {
+                if (sanitizedInput.includes(keyword)) {
+                    return sanitizedKnowledgeBase[keyword];
+                }
+            }
+            return translations[currentLanguage].welcome;
+        }
+
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message flex ${sender === 'user' ? 'user' : 'bot'}`;
+            messageDiv.innerHTML = `<div class="message-bubble">${text}</div>`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function handleSendMessage() {
+            const userText = userInput.value.trim();
+            if (userText === "") return;
+
+            addMessage(userText, 'user');
+            userInput.value = "";
+            
+            suggestionContainers.forEach(container => {
+                container.classList.add('hidden');
+            });
+            categoryDropdown.value = "";
+
+            setTimeout(() => {
+                const botResponse = getResponse(userText);
+                addMessage(botResponse, 'bot');
+            }, 500);
+        }
+
+        function updateUIForLanguage(lang) {
+            const langData = translations[lang];
+
+            headerTitle.textContent = langData.title;
+            headerSubtitle.textContent = langData.subtitle;
+            placeholderText.placeholder = langData.placeholder;
+            languageLabel.textContent = lang === 'hi' ? 'भाषा:' : 'Language:';
+
+            // Update category dropdown options
+            categoryOptions.forEach(option => {
+                if (option.value === "") {
+                    option.textContent = langData.selectTopic;
+                } else {
+                    option.textContent = langData.categoryTitles[option.value];
+                }
+            });
+
+            // Update suggestion buttons
+            document.querySelectorAll('.suggestion-btn').forEach(button => {
+                const originalQuestion = button.dataset.question;
+                const translatedQuestionText = langData.questions[originalQuestion];
+                if (translatedQuestionText) {
+                    button.textContent = translatedQuestionText;
+                }
+            });
+        }
+
+        languageDropdown.addEventListener('change', (event) => {
+            currentLanguage = event.target.value;
+            sanitizedKnowledgeBase = buildSanitizedKnowledgeBase(currentLanguage);
+            updateUIForLanguage(currentLanguage);
+            
+            // Clear chat and show new welcome message
+            chatContainer.innerHTML = "";
+            addMessage(translations[currentLanguage].welcome, 'bot');
+
+            // Hide suggestions and reset dropdown
+            suggestionContainers.forEach(container => {
+                container.classList.add('hidden');
+            });
+            categoryDropdown.value = "";
+        });
+
+        sendBtn.addEventListener('click', handleSendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSendMessage();
+            }
+        });
+
+        categoryDropdown.addEventListener('change', (event) => {
+            const selectedCategory = event.target.value;
+            suggestionContainers.forEach(container => {
+                container.classList.add('hidden');
+            });
+            const targetContainer = document.getElementById(`${selectedCategory}-suggestions`);
+            if (targetContainer) {
+                targetContainer.classList.remove('hidden');
+            }
+        });
+
+        document.querySelectorAll('.suggestion-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                // Use the displayed text content of the button
+                const questionText = button.textContent;
+                userInput.value = questionText;
+                handleSendMessage();
+            });
+        });
+
+        // Initial setup
+        sanitizedKnowledgeBase = buildSanitizedKnowledgeBase('en');
+        addMessage(translations.en.welcome, 'bot');
+    </script>
+</body>
+</html>
